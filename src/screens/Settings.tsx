@@ -4,6 +4,18 @@ import { downloadBackup, importBackup } from '../lib/backup';
 import { signIn, signOut } from '../lib/cloud';
 import { learnedToday } from '../lib/stats';
 
+/** מוחק את הגרסה השמורה בזיכרון המטמון וטוען מחדש מהשרת. הנתונים שלך לא נמחקים. */
+async function forceUpdate() {
+  try {
+    const regs = await navigator.serviceWorker?.getRegistrations();
+    await Promise.all((regs ?? []).map((r) => r.unregister()));
+    const keys = await caches?.keys();
+    await Promise.all((keys ?? []).map((k) => caches.delete(k)));
+  } finally {
+    location.reload();
+  }
+}
+
 const PRESETS = [
   { n: 1, label: 'דף אחד ביום' },
   { n: 2, label: 'שני דפים ביום' },
@@ -99,7 +111,10 @@ export function SettingsScreen() {
         </ul>
       </section>
 
-      <p className="muted small center">הש״ס שלי · גרסה {__APP_VERSION__} · מספור הדפים לפי דפוס וילנא</p>
+      <div className="center">
+        <p className="muted small">הש״ס שלי · גרסה {__APP_VERSION__} · מספור הדפים לפי דפוס וילנא</p>
+        <button className="btn btn-ghost btn-small" onClick={() => void forceUpdate()}>⟳ טען את הגרסה העדכנית</button>
+      </div>
     </div>
   );
 }
