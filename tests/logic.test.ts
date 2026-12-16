@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { MASECHTOT, MASECHET_BY_ID, SEDARIM, TOTAL_DAFIM, dafimOf } from '../src/data/shas';
 import { dafLabel, gematria } from '../src/lib/hebrew';
 import { db } from '../src/lib/db';
-import { getState, loadLocal, markLearned, mergePages, setState, unmarkLearned, setNote } from '../src/lib/store';
+import { getState, loadLocal, markAllLearned, markLearned, mergePages, setState, unmarkAll, unmarkLearned, setNote } from '../src/lib/store';
 import { currentStreak, longestStreak, masechetProgress, overview, perDay, perMonth } from '../src/lib/stats';
 import { buildBackup, importBackup, parseBackup } from '../src/lib/backup';
 
@@ -111,6 +111,30 @@ describe('סימון דפים והשלמת מסכת', () => {
     expect(o1.remaining).toBe(2712);
     expect(o1.started).toBe(1);
     expect(o1.notStarted).toBe(39);
+  });
+});
+
+describe('סימון מסכת שלמה', () => {
+  beforeEach(reset);
+  it('מסמן את כל הדפים, שומר תאריכים קיימים, ומזהה השלמה', async () => {
+    const early = new Date(2026, 0, 5, 12);
+    await markLearned('makkot', 2, early);
+    const when = new Date(2026, 5, 1, 12);
+    const n = await markAllLearned('makkot', when);
+    expect(n).toBe(22);
+    const pages = getState().pages;
+    expect(pages['makkot:2'].learnedAt).toBe(early.toISOString());
+    expect(pages['makkot:24'].learnedAt).toBe(when.toISOString());
+    const p = masechetProgress(pages, MASECHET_BY_ID.makkot);
+    expect(p.status).toBe('done');
+    expect(getState().celebrate).toBe('makkot');
+    expect((await db.pages.where('masechet').equals('makkot').toArray()).filter((r) => r.learnedAt)).toHaveLength(23);
+  });
+  it('ביטול כל הסימונים במסכת', async () => {
+    await markAllLearned('makkot');
+    expect(await unmarkAll('makkot')).toBe(23);
+    expect(masechetProgress(getState().pages, MASECHET_BY_ID.makkot).status).toBe('not-started');
+    expect(overview(getState().pages).learned).toBe(0);
   });
 });
 

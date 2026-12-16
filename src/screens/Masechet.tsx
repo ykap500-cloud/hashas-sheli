@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { MASECHET_BY_ID, SEDARIM, dafimOf, pageKey } from '../data/shas';
-import { markLearned, setNote, unmarkLearned, useAppState } from '../lib/store';
+import { markAllLearned, markLearned, setNote, unmarkAll, unmarkLearned, useAppState } from '../lib/store';
 import { masechetProgress } from '../lib/stats';
-import { dafLabel, fullDate } from '../lib/hebrew';
+import { dafLabel, dayKey, dayKeyToDate, fullDate } from '../lib/hebrew';
 import { CheckIcon, ConfirmDialog, Modal, ProgressBar } from '../components/ui';
 
 type Filter = 'all' | 'unlearned' | 'learned';
@@ -21,6 +21,49 @@ function NoteDialog({ open, title, initial, onSave, onClose }: { open: boolean; 
   );
 }
 
+function MarkAllDialog({ name, count, onConfirm, onClose }: { name: string; count: number; onConfirm: (d: Date) => void; onClose: () => void }) {
+  const today = dayKey(new Date());
+  const [date, setDate] = useState(today);
+  return (
+    <Modal open onClose={onClose} label="סימון כל המסכת">
+      <h3 className="modal-title">סימון כל המסכת כנלמדה</h3>
+      <div className="modal-body">
+        לסמן את כל {count} הדפים שטרם סומנו במסכת {name}?
+        <label className="date-field">
+          תאריך הלימוד:
+          <input type="date" value={date} max={today} onChange={(e) => setDate(e.target.value)} data-testid="mark-all-date" />
+        </label>
+        <span className="muted small">דפים שכבר סימנת ישמרו על התאריך שלהם.</span>
+      </div>
+      <div className="modal-actions">
+        <button className="btn btn-ghost" data-autofocus onClick={onClose}>ביטול</button>
+        <button className="btn btn-primary" onClick={() => { const d = dayKeyToDate(date || today); d.setHours(12); onConfirm(d); }}>✓ סמן את כל המסכת</button>
+      </div>
+    </Modal>
+  );
+}
+
+function UnmarkAllDialog({ name, count, onConfirm, onClose }: { name: string; count: number; onConfirm: () => void; onClose: () => void }) {
+  const [typed, setTyped] = useState('');
+  const ok = typed.trim() === name;
+  return (
+    <Modal open onClose={onClose} label="ביטול כל הסימונים">
+      <h3 className="modal-title">ביטול כל הסימונים במסכת</h3>
+      <div className="modal-body">
+        פעולה זו תבטל את הסימון של {count} דפים במסכת {name}, כולל תאריכי הלימוד שלהם.
+        <label className="date-field">
+          לאישור, הקלד את שם המסכת: <b>{name}</b>
+          <input value={typed} onChange={(e) => setTyped(e.target.value)} data-testid="unmark-all-name" />
+        </label>
+      </div>
+      <div className="modal-actions">
+        <button className="btn btn-ghost" data-autofocus onClick={onClose}>לא, השאר את הסימונים</button>
+        <button className="btn btn-danger" disabled={!ok} onClick={onConfirm}>בטל את כל הסימונים</button>
+      </div>
+    </Modal>
+  );
+}
+
 export function MasechetScreen({ id }: { id: string }) {
   const { pages } = useAppState();
   const ms = MASECHET_BY_ID[id];
@@ -28,6 +71,7 @@ export function MasechetScreen({ id }: { id: string }) {
   const [filter, setFilter] = useState<Filter>('all');
   const [confirmDaf, setConfirmDaf] = useState<number | null>(null);
   const [noteDaf, setNoteDaf] = useState<number | null>(null);
+  const [bulk, setBulk] = useState<'mark' | 'unmark' | null>(null);
   const done = p.status === 'done';
   const seder = SEDARIM.find((s) => s.id === ms.seder)!;
 
@@ -87,9 +131,12 @@ export function MasechetScreen({ id }: { id: string }) {
           ))}
         </div>
         {nextDaf && (
-          <button className="btn btn-primary" onClick={() => void markLearned(id, nextDaf)}>
-            ✓ סמן את דף {dafLabel(nextDaf)} כנלמד
-          </button>
+          <div className="btn-row">
+            <button className="btn btn-primary" onClick={() => void markLearned(id, nextDaf)}>
+              ✓ סמן את דף {dafLabel(nextDaf)} כנלמד
+            </button>
+            <button className="btn btn-ghost" onClick={() => setBulk('mark')}>✓✓ סמן את כל המסכת</button>
+          </div>
         )}
       </div>
 
@@ -120,6 +167,20 @@ export function MasechetScreen({ id }: { id: string }) {
         })}
       </ul>
       {!dafim.length && <p className="empty">{filter === 'unlearned' ? 'למדת את כל הדפים במסכת! 🎉' : 'עוד לא סימנת דפים במסכת זו.'}</p>}
+
+      {p.learned > 0 && (
+        <div className="center">
+          <button className="link-danger" onClick={() => setBulk('unmark')}>ביטול כל הסימונים במסכת</button>
+        </div>
+      )}
+      {bulk === 'mark' && (
+        <MarkAllDialog name={ms.name} count={p.remaining} onClose={() => setBulk(null)}
+          onConfirm={(d) => { setBulk(null); void markAllLearned(id, d); }} />
+      )}
+      {bulk === 'unmark' && (
+        <UnmarkAllDialog name={ms.name} count={p.learned} onClose={() => setBulk(null)}
+          onConfirm={() => { setBulk(null); void unmarkAll(id); }} />
+      )}
 
       <ConfirmDialog
         open={confirmDaf !== null}

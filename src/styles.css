@@ -267,6 +267,10 @@ button { font-family: inherit; }
   .m-header h1 { font-size: 1.7rem; }
   .search { max-width: none; }
   .journal-day { flex-direction: column; gap: 6px; }
-  .toolbar > .btn { width: 100%; }
+  .toolbar > .btn, .toolbar .btn-row, .toolbar .btn-row .btn { width: 100%; }
 }
 .goal-count small { font-size: 1rem; font-weight: 500; }
+.date-field { display: flex; flex-direction: column; gap: 6px; margin: 14px 0 6px; font-size: 0.98rem; }
+.date-field input { padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 1rem; font-family: inherit; }
+.link-danger { background: none; border: 0; color: var(--muted); text-decoration: underline; cursor: pointer; font-size: 0.9rem; padding: 10px; }
+.link-danger:hover { color: var(--red); }

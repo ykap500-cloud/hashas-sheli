@@ -94,3 +94,28 @@ test('מסלול מלא: סימון, ביטול עם אישור, השלמה, ר�
   await page.goto('/#/masechtot');
   await page.screenshot({ path: `test-results/${info.project.name === 'טלפון' ? 'mobile' : 'desktop'}-masechtot.png`, fullPage: false });
 });
+
+test('סימון מסכת שלמה וביטול כל הסימונים', async ({ page }) => {
+  await page.goto('/#/m/makkot');
+  await expect(page.locator('.daf-row')).toHaveCount(23);
+  await page.getByRole('button', { name: /סמן את כל המסכת/ }).first().click();
+  // ביטול – לא קורה כלום
+  await page.getByRole('dialog').getByRole('button', { name: 'ביטול' }).click();
+  await expect(page.locator('.daf-row.learned')).toHaveCount(0);
+  // אישור
+  await page.getByRole('button', { name: /סמן את כל המסכת/ }).first().click();
+  await page.getByRole('dialog').getByRole('button', { name: /סמן את כל המסכת/ }).click();
+  await expect(page.getByRole('dialog')).toContainText('סיימת את מסכת מכות');
+  await page.getByRole('button', { name: 'אמן, תודה' }).click();
+  await expect(page.locator('.daf-row.learned')).toHaveCount(23);
+  await expect(page.locator('.mazal-tov')).toBeVisible();
+  // ביטול הכל – הכפתור נעול עד שמקלידים את שם המסכת
+  await page.getByRole('button', { name: 'ביטול כל הסימונים במסכת' }).click();
+  const confirm = page.getByRole('dialog').getByRole('button', { name: 'בטל את כל הסימונים' });
+  await expect(confirm).toBeDisabled();
+  await page.getByTestId('unmark-all-name').fill('מכות');
+  await confirm.click();
+  await expect(page.locator('.daf-row.learned')).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator('.daf-row.learned')).toHaveCount(0);
+});

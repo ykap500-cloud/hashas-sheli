@@ -1,6 +1,6 @@
 // מצב האפליקציה: טעינה מהמסד המקומי, שינויים, מיזוג עם הענן ועדכון המסכים.
 import { useSyncExternalStore } from 'react';
-import { MASECHET_BY_ID, pageKey } from '../data/shas';
+import { MASECHET_BY_ID, dafimOf, pageKey } from '../data/shas';
 import { db, type PageRecord, type SettingRecord } from './db';
 import { masechetProgress, type PagesMap } from './stats';
 
@@ -106,6 +106,38 @@ export async function markLearned(masechetId: string, daf: number, when = new Da
 /** ביטול סימון – נקרא רק אחרי אישור מפורש של המשתמש */
 export async function unmarkLearned(masechetId: string, daf: number) {
   await savePage({ ...baseRecord(masechetId, daf), learnedAt: null, updatedAt: Date.now() });
+}
+
+/** סימון כל הדפים שטרם נלמדו במסכת, בתאריך שנבחר. דפים שכבר נלמדו שומרים על התאריך שלהם. */
+export async function markAllLearned(masechetId: string, when = new Date()): Promise<number> {
+  const ms = MASECHET_BY_ID[masechetId];
+  const before = masechetProgress(state.pages, ms).status;
+  const now = Date.now();
+  const recs = dafimOf(ms)
+    .filter((d) => !state.pages[pageKey(masechetId, d)]?.learnedAt)
+    .map((d) => ({ ...baseRecord(masechetId, d), learnedAt: when.toISOString(), updatedAt: now }));
+  await saveMany(recs);
+  if (before !== 'done' && recs.length) setState({ celebrate: masechetId });
+  return recs.length;
+}
+
+/** ביטול סימון כל הדפים במסכת – נקרא רק אחרי אישור מפורש */
+export async function unmarkAll(masechetId: string): Promise<number> {
+  const now = Date.now();
+  const recs = dafimOf(MASECHET_BY_ID[masechetId])
+    .filter((d) => state.pages[pageKey(masechetId, d)]?.learnedAt)
+    .map((d) => ({ ...baseRecord(masechetId, d), learnedAt: null, updatedAt: now }));
+  await saveMany(recs);
+  return recs.length;
+}
+
+async function saveMany(recs: PageRecord[]) {
+  if (!recs.length) return;
+  await db.pages.bulkPut(recs);
+  const next = { ...state.pages };
+  for (const r of recs) next[r.key] = r;
+  setState({ pages: next });
+  for (const r of recs) pusher?.page(r);
 }
 
 export async function setNote(masechetId: string, daf: number, note: string) {
