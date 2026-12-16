@@ -1,5 +1,7 @@
 # הש״ס שלי
 
+**כתובת האפליקציה: https://hashas-sheli-5836.web.app**
+
 אפליקציה אישית למעקב אחר לימוד הש״ס הבבלי, דף אחר דף, בקצב שלך.
 
 ## מה יש באפליקציה
@@ -13,7 +15,7 @@
 
 ## טכנולוגיה
 React + TypeScript + Vite, Dexie (IndexedDB), Firebase Auth + Firestore, vite-plugin-pwa.
-פרסום אוטומטי ל-GitHub Pages בכל דחיפה ל-`main`.
+הכתובת הראשית מתארחת ב-Firebase Hosting (`npm run deploy`). הכתובת ב-GitHub Pages מתעדכנת אוטומטית ומעבירה לכתובת הראשית.
 
 ## פקודות
 | פקודה | פעולה |
@@ -23,6 +25,7 @@ React + TypeScript + Vite, Dexie (IndexedDB), Firebase Auth + Firestore, vite-pl
 | `npm test` | בדיקות לוגיקה |
 | `npm run test:e2e` | בדיקות בדפדפן (מחשב וטלפון) |
 | `npm run build` | בנייה לפרסום |
+| `npm run deploy` | בדיקות, בנייה ופרסום ל-Firebase |
 
 ## מבנה הפרויקט
 - `src/data/shas.ts`: נתוני המסכתות

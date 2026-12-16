@@ -11,7 +11,8 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "verify:shas": "node scripts/verify-shas.mjs",
-    "icons": "node scripts/make-icons.mjs"
+    "icons": "node scripts/make-icons.mjs",
+    "deploy": "npm test && vite build && npx -y firebase-tools@latest deploy --only hosting,firestore:rules"
   },
   "dependencies": {
     "@fontsource/frank-ruhl-libre": "^5.3.1",
