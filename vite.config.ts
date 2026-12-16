@@ -5,6 +5,8 @@ import { VitePWA } from 'vite-plugin-pwa';
 // base: הנתיב שבו האפליקציה מפורסמת ב-GitHub Pages
 export default defineConfig({
   base: process.env.BASE_PATH ?? '/',
+  // מספר גרסה: תאריך ושעת הבנייה
+  define: { __APP_VERSION__: JSON.stringify(new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Jerusalem' }).slice(0, 16)) },
   plugins: [
     react(),
     VitePWA({

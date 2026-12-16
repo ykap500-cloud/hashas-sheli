@@ -102,6 +102,10 @@ export async function initCloud() {
     await authMod.getRedirectResult(auth);
   } catch (e) {
     console.error(e);
+    setState({ authError: authErrorText(e) });
+  } finally {
+    sessionStorage.removeItem('signing-in');
+    setState({ signingIn: false });
   }
   authMod.onAuthStateChanged(auth, (u) => {
     stopSync();
@@ -114,20 +118,57 @@ export async function initCloud() {
   });
 }
 
-export async function signIn() {
-  const { auth, authMod } = await load();
+/** האם זה טלפון/טאבלט או אפליקציה מותקנת – שם חלון קופץ לא אמין, ולכן עוברים לדף מלא */
+function preferRedirect() {
+  return (
+    window.matchMedia('(pointer: coarse)').matches ||
+    window.matchMedia('(display-mode: standalone)').matches ||
+    /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
+  );
+}
+
+export function authErrorText(e: unknown): string {
+  const code = (e as { code?: string }).code ?? '';
+  if (code.includes('network')) return 'אין חיבור לאינטרנט. בדוק את החיבור ונסה שוב.';
+  if (code.includes('unauthorized-domain')) return 'הכתובת הזאת לא מורשית להתחברות. פתח את האפליקציה בכתובת hashas-sheli-5836.web.app.';
+  if (code.includes('web-storage-unsupported') || code.includes('disallowed')) return 'הדפדפן הזה חוסם התחברות. פתח את הקישור ישירות ב-Chrome (ולא מתוך וואטסאפ או מייל).';
+  return `ההתחברות נכשלה (${code || (e as Error)?.message || 'שגיאה לא ידועה'}). נסה שוב.`;
+}
+
+/** התחברות עם Google. נקראת ישירות מלחיצת המשתמש. */
+export function signIn(): Promise<void> {
+  setState({ authError: null, signingIn: true });
+  if (!fb) {
+    // עוד לא נטען – טוענים ומעבירים לדף ההתחברות
+    return load().then(({ auth, authMod }) => {
+      sessionStorage.setItem('signing-in', '1');
+      return authMod.signInWithRedirect(auth, new authMod.GoogleAuthProvider());
+    });
+  }
+  const { auth, authMod } = fb;
   const provider = new authMod.GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' });
-  try {
-    await authMod.signInWithPopup(auth, provider);
-  } catch (e) {
-    const code = (e as { code?: string }).code;
-    if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
-      await authMod.signInWithRedirect(auth, provider);
-    } else if (code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') {
-      throw e;
-    }
+  if (preferRedirect()) {
+    sessionStorage.setItem('signing-in', '1');
+    return authMod.signInWithRedirect(auth, provider).catch((e) => {
+      setState({ authError: authErrorText(e), signingIn: false });
+    });
   }
+  // במחשב: חלון קופץ, שנפתח מיד בלחיצה (בלי המתנה לפני) כדי שהדפדפן לא יחסום אותו
+  return authMod.signInWithPopup(auth, provider).then(
+    () => setState({ signingIn: false }),
+    (e) => {
+      const code = (e as { code?: string }).code;
+      if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
+        sessionStorage.setItem('signing-in', '1');
+        return authMod.signInWithRedirect(auth, provider);
+      }
+      setState({ signingIn: false });
+      if (code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') {
+        setState({ authError: authErrorText(e) });
+      }
+    },
+  );
 }
 
 export async function signOut() {

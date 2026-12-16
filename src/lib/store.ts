@@ -26,6 +26,10 @@ export interface AppState {
   cloudAvailable: boolean;
   /** מסכת שזה עתה הושלמה – להצגת הודעת "מזל טוב" */
   celebrate: string | null;
+  /** בתהליך התחברות לענן */
+  signingIn: boolean;
+  /** הודעת שגיאה בהתחברות */
+  authError: string | null;
 }
 
 const DEFAULT_SETTINGS: Settings = { dailyGoal: 1 };
@@ -38,6 +42,8 @@ let state: AppState = {
   sync: 'local',
   cloudAvailable: false,
   celebrate: null,
+  signingIn: typeof sessionStorage !== 'undefined' && sessionStorage.getItem('signing-in') === '1',
+  authError: null,
 };
 
 const listeners = new Set<() => void>();
