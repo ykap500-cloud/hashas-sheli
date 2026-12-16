@@ -5,7 +5,8 @@ import type { FirebaseOptions } from 'firebase/app';
 
 export const firebaseConfig: FirebaseOptions | null = {
   apiKey: 'AIzaSyA2PYQJyWGa8eSDcQBmKmq96V4s7ncgk5Q',
-  authDomain: 'hashas-sheli-5836.firebaseapp.com',
+  // כתובת ההתחברות זהה לכתובת האפליקציה – כך ההתחברות עובדת גם בדפדפנים שחוסמים אחסון בין אתרים (Safari, iPhone)
+  authDomain: 'hashas-sheli-5836.web.app',
   projectId: 'hashas-sheli-5836',
   storageBucket: 'hashas-sheli-5836.firebasestorage.app',
   messagingSenderId: '298748317993',
