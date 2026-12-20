@@ -119,3 +119,36 @@ test('סימון מסכת שלמה וביטול כל הסימונים', async ({
   await page.reload();
   await expect(page.locator('.daf-row.learned')).toHaveCount(0);
 });
+
+test('כרטיסי לוח הבקרה פותחים פירוט', async ({ page }, info) => {
+  await page.goto('/#/m/sukkah');
+  for (const d of [2, 3, 4]) await page.getByTestId(`daf-${d}`).locator('.daf-toggle').click();
+  await page.goto('/#/');
+  await page.locator('.stat-card').filter({ hasText: 'מסכתות בתהליך' }).click();
+  const dlg = page.getByRole('dialog');
+  await expect(dlg).toContainText('מסכתות בתהליך');
+  await expect(dlg.locator('.detail-row')).toHaveCount(1);
+  await expect(dlg).toContainText('סוכה');
+  await expect(dlg).toContainText('נותרו 52');
+  await expect(dlg).toContainText('הבא: דף ה׳');
+  await page.screenshot({ path: `test-results/${info.project.name === 'טלפון' ? 'mobile' : 'desktop'}-detail.png` });
+  await dlg.getByRole('button', { name: 'סגירה' }).click();
+  await expect(dlg).toBeHidden();
+
+  await page.locator('.stat-card').filter({ hasText: 'דפים שנותרו' }).click();
+  await expect(page.getByRole('dialog').locator('.detail-row')).toHaveCount(40);
+  await expect(page.getByRole('dialog')).toContainText('סה״כ נותרו 2,710 דפים');
+  await page.keyboard.press('Escape');
+
+  await page.locator('.stat-card').filter({ hasText: 'טרם התחלתי' }).click();
+  await expect(page.getByRole('dialog').locator('.detail-row')).toHaveCount(39);
+  // לחיצה על מסכת עוברת אליה וסוגרת את החלון
+  await page.getByRole('dialog').getByRole('link', { name: /ברכות/ }).click();
+  await expect(page.getByRole('heading', { name: 'מסכת ברכות' })).toBeVisible();
+  await expect(page.getByRole('dialog')).toBeHidden();
+
+  await page.goto('/#/');
+  await page.locator('button.hero-percent').click();
+  await expect(page.getByRole('dialog')).toContainText('אחוז התקדמות');
+  await expect(page.getByRole('dialog').locator('.detail-seder')).toHaveCount(6);
+});

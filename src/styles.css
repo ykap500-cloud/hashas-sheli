@@ -274,3 +274,33 @@ button { font-family: inherit; }
 .date-field input { padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 1rem; font-family: inherit; }
 .link-danger { background: none; border: 0; color: var(--muted); text-decoration: underline; cursor: pointer; font-size: 0.9rem; padding: 10px; }
 .link-danger:hover { color: var(--red); }
+
+/* ---------- כרטיסים לחיצים וחלון פירוט ---------- */
+.stat-card.clickable { cursor: pointer; text-align: start; font: inherit; color: inherit; transition: transform 0.12s, box-shadow 0.12s; width: 100%; }
+.stat-card.clickable:hover { transform: translateY(-2px); box-shadow: 0 8px 26px rgba(15, 31, 61, 0.12); }
+.stat-more { font-size: 0.78rem; color: var(--navy-600); margin-top: 6px; opacity: 0.75; }
+button.hero-percent { background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; text-align: start; }
+button.hero-percent:hover .muted { color: #fff; }
+a.streak { text-decoration: none; }
+.modal:has(.detail) { max-width: 600px; padding: 0; overflow: hidden; }
+.detail { display: flex; flex-direction: column; max-height: 85vh; }
+.detail-head { display: flex; justify-content: space-between; align-items: center; padding: 18px 20px 0; }
+.detail-head .modal-title { margin: 0; }
+.detail-close { background: #f3f1ea; border: 0; width: 36px; height: 36px; border-radius: 50%; cursor: pointer; font-size: 1rem; color: var(--navy-700); flex-shrink: 0; }
+.detail-summary { margin: 6px 20px 10px; }
+.detail-body { overflow-y: auto; padding: 0 20px 20px; display: flex; flex-direction: column; gap: 16px; }
+.detail-seder { display: flex; flex-direction: column; gap: 8px; }
+.detail-seder-head { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2px solid var(--gold); padding-bottom: 4px; }
+.detail-seder-head h4 { margin: 0; font-family: var(--serif); font-size: 1.15rem; color: var(--navy-800); }
+.detail-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.detail-row { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 10px; background: #f8f7f3; text-decoration: none; color: var(--text); border: 1px solid var(--border); }
+.detail-row:hover { background: #f1eee5; }
+.detail-row.done { background: var(--green-soft); border-color: #bfe5cf; }
+.detail-row-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.detail-row-top strong { font-family: var(--serif); font-size: 1.1rem; }
+.detail-row-info { font-size: 0.86rem; color: var(--muted); }
+@media (max-width: 560px) {
+  .modal-backdrop:has(.detail) { align-items: flex-end; padding: 0; }
+  .modal:has(.detail) { max-width: none; border-radius: 18px 18px 0 0; }
+  .detail { max-height: 88vh; }
+}

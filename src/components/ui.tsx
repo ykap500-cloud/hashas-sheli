@@ -55,14 +55,17 @@ export function CheckIcon({ size = 18 }: { size?: number }) {
   );
 }
 
-export function StatCard({ label, value, sub, accent }: { label: string; value: ReactNode; sub?: ReactNode; accent?: 'gold' | 'green' | 'blue' }) {
-  return (
-    <div className={`stat-card${accent ? ` accent-${accent}` : ''}`}>
+export function StatCard({ label, value, sub, accent, onClick }: { label: string; value: ReactNode; sub?: ReactNode; accent?: 'gold' | 'green' | 'blue'; onClick?: () => void }) {
+  const cls = `stat-card${accent ? ` accent-${accent}` : ''}${onClick ? ' clickable' : ''}`;
+  const inner = (
+    <>
       <div className="stat-value">{value}</div>
       <div className="stat-label">{label}</div>
       {sub && <div className="stat-sub">{sub}</div>}
-    </div>
+      {onClick && <div className="stat-more">לפירוט ←</div>}
+    </>
   );
+  return onClick ? <button type="button" className={cls} onClick={onClick}>{inner}</button> : <div className={cls}>{inner}</div>;
 }
 
 export const fmtNum = (n: number) => n.toLocaleString('he-IL');
